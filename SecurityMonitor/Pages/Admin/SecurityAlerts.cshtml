@@ -1,0 +1,368 @@
+﻿@page
+@using SecurityMonitor.Models
+@model SecurityMonitor.Pages.Admin.SecurityAlertsModel
+
+@{
+    ViewData["Title"] = "Security Alerts";
+}
+
+<div class="container-fluid py-4">
+
+    <!-- Page header -->
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-3 mb-4">
+
+        <div>
+            <h1 class="fw-bold mb-1">Security Alerts</h1>
+
+            <p class="text-secondary mb-0">
+                Monitor and investigate suspicious activity.
+            </p>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a asp-page="/Admin/Dashboard"
+               class="btn btn-outline-secondary">
+                Dashboard
+            </a>
+
+            <a asp-page="/Admin/SecurityAlerts"
+               asp-route-StatusFilter="@Model.StatusFilter"
+               asp-route-RuleFilter="@Model.RuleFilter"
+               asp-route-Count="@Model.Count"
+               class="btn btn-outline-primary">
+                Refresh
+            </a>
+        </div>
+    </div>
+
+    @if (Model.DataLoadFailed)
+    {
+        <div class="alert alert-danger">
+            Security alerts could not be loaded.
+            Please try again later.
+        </div>
+    }
+    else
+    {
+        <!-- Statistics -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card bg-dark text-light
+                                border-secondary h-100">
+                    <div class="card-body">
+                        <p class="text-secondary mb-2">
+                            Total Alerts
+                        </p>
+
+                        <h2 class="fw-bold mb-0">
+                            @Model.Statistics.TotalAlerts
+                        </h2>
+
+                        <small class="text-secondary">
+                            All recorded alerts
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card bg-dark text-light
+                                border-secondary h-100">
+                    <div class="card-body">
+                        <p class="text-secondary mb-2">
+                            Active Alerts
+                        </p>
+
+                        <h2 class="fw-bold text-warning mb-0">
+                            @Model.ActiveAlerts
+                        </h2>
+
+                        <small class="text-secondary">
+                            Open or investigating
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card bg-dark text-light
+                                border-secondary h-100">
+                    <div class="card-body">
+                        <p class="text-secondary mb-2">
+                            Resolved
+                        </p>
+
+                        <h2 class="fw-bold text-success mb-0">
+                            @Model.Statistics.ResolvedAlerts
+                        </h2>
+
+                        <small class="text-secondary">
+                            Completed investigations
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card bg-dark text-light
+                                border-secondary h-100">
+                    <div class="card-body">
+                        <p class="text-secondary mb-2">
+                            False Positives
+                        </p>
+
+                        <h2 class="fw-bold mb-0">
+                            @Model.Statistics.FalsePositiveAlerts
+                        </h2>
+
+                        <small class="text-secondary">
+                            @if (Model.Statistics.ResolvedAlerts +
+                                                    Model.Statistics.FalsePositiveAlerts > 0)
+                            {
+                                <span>
+                                    @Model.FalsePositivePercentage.ToString("F1")%
+                                    of closed alerts
+                                </span>
+                            }
+                            else
+                            {
+                                <span>No closed alerts</span>
+                            }
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Filters -->
+        <div class="card bg-dark text-light
+                        border-secondary mb-4">
+
+            <div class="card-body">
+
+                <h5 class="mb-3">Filter Alerts</h5>
+
+                <form method="get">
+
+                    <div asp-validation-summary="All"
+                         class="text-danger">
+                    </div>
+
+                    <div class="row g-3 align-items-end">
+
+                        <div class="col-md-4">
+
+                            <label asp-for="StatusFilter"
+                                   class="form-label">
+                                Status
+                            </label>
+
+                            <select asp-for="StatusFilter"
+                                    asp-items="Html.GetEnumSelectList<AlertStatus>()"
+                                    class="form-select bg-dark
+                                               text-light border-secondary">
+
+                                <option value="">
+                                    All statuses
+                                </option>
+
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <label asp-for="RuleFilter"
+                                   class="form-label">
+                                Detection Rule
+                            </label>
+
+                            <select asp-for="RuleFilter"
+                                    asp-items="Html.GetEnumSelectList<DetectionRuleType>()"
+                                    class="form-select bg-dark
+                                               text-light border-secondary">
+
+                                <option value="">
+                                    All rules
+                                </option>
+
+                            </select>
+                        </div>
+
+                        <div class="col-md-2">
+
+                            <label asp-for="Count"
+                                   class="form-label">
+                                Limit
+                            </label>
+
+                            <input asp-for="Count"
+                                   type="number"
+                                   min="1"
+                                   max="1000"
+                                   class="form-control bg-dark
+                                              text-light border-secondary" />
+
+                        </div>
+
+                        <div class="col-md-2">
+
+                            <button type="submit"
+                                    class="btn btn-primary w-100">
+                                Apply Filters
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div class="mt-3">
+                        <a asp-page="/Admin/SecurityAlerts"
+                           class="btn btn-sm btn-outline-secondary">
+                            Clear Filters
+                        </a>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+        <!-- Alerts table -->
+        <div class="card bg-dark text-light border-secondary">
+
+            <div class="card-header d-flex
+                            justify-content-between align-items-center py-3">
+
+                <h5 class="mb-0">Recorded Alerts</h5>
+
+                <span class="text-secondary">
+                    @Model.Alerts.Count results
+                </span>
+
+            </div>
+
+            @if (Model.Alerts.Count == 0)
+            {
+                <div class="card-body text-center py-5">
+
+                    <h5>No alerts found</h5>
+
+                    <p class="text-secondary mb-0">
+                        No security alerts match the selected filters.
+                    </p>
+
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-dark table-hover
+                                          align-middle mb-0">
+
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Detection Rule</th>
+                                <th>Target</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Events</th>
+                                <th>Last Event (UTC)</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var alert in Model.Alerts)
+                            {
+                                <tr>
+
+                                    <td>
+                                        #@alert.SecurityAlertID
+                                    </td>
+
+                                    <td>
+                                        <div class="fw-semibold">
+                                            @alert.RuleName
+                                        </div>
+
+                                        <small class="text-secondary">
+                                            @alert.RuleType
+                                        </small>
+                                    </td>
+
+                                    <td>
+                                        @Model.GetAlertTarget(alert)
+                                    </td>
+
+                                    <td>
+                                        <span class="badge @Model.GetSeverityClass(alert.Severity)">
+                                            @alert.Severity
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="badge @Model.GetStatusClass(alert.Status)">
+                                            @alert.Status
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <div class="fw-semibold">
+                                            @alert.EventCount
+                                        </div>
+
+                                        <small class="text-secondary">
+                                            Threshold: @alert.Threshold
+                                        </small>
+                                    </td>
+
+                                    <td>
+                                        <div>
+                                            @alert.LastEventAt.ToString("yyyy-MM-dd")
+                                        </div>
+
+                                        <small class="text-secondary">
+                                            @alert.LastEventAt.ToString("HH:mm:ss")
+                                        </small>
+                                    </td>
+
+                                    <td>
+                                        <a asp-page="/Admin/AlertDetails"
+                                           asp-route-id="@alert.SecurityAlertID"
+                                           class="btn btn-sm btn-outline-primary">
+
+                                            Details
+
+                                        </a>
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+
+            <div class="card-footer text-secondary">
+
+                Showing @Model.Alerts.Count matching alerts.
+                Total recorded: @Model.Statistics.TotalAlerts.
+
+                <span class="float-end">
+                    All timestamps in UTC
+                </span>
+
+            </div>
+
+        </div>
+    }
+
+</div>

@@ -1,0 +1,226 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - SecurityMonitor</title>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <header>
+
+        <nav class="navbar navbar-expand-lg navbar-dark
+                    security-navbar">
+
+            <div class="container">
+
+                <!-- Logo -->
+                <a class="navbar-brand fw-bold"
+                   asp-page="/Index">
+
+                    <span class="brand-accent">Security</span>Monitor
+
+                </a>
+
+                <!-- Mobile navigation -->
+                <button class="navbar-toggler"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#mainNavbar"
+                        aria-controls="mainNavbar"
+                        aria-expanded="false"
+                        aria-label="Toggle navigation">
+
+                    <span class="navbar-toggler-icon"></span>
+
+                </button>
+
+                <div class="collapse navbar-collapse"
+                     id="mainNavbar">
+
+                    <!-- Main navigation -->
+                    <ul class="navbar-nav me-auto">
+
+                        <li class="nav-item">
+
+                            <a class="nav-link"
+                               asp-page="/Index">
+                                Home
+                            </a>
+
+                        </li>
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+
+                                <a class="nav-link"
+                                   asp-page="/Admin/Dashboard">
+
+                                    Dashboard
+
+                                </a>
+
+                            </li>
+                            <li class="nav-item">
+
+                                <a class="nav-link"
+                                   asp-page="/Admin/Detections">
+
+                                    Detections
+
+                                </a>
+
+                            </li>
+                            <li class="nav-item">
+
+                                <a class="nav-link"
+                                   asp-page="/Admin/SecurityLogs">
+
+                                    Security Logs
+
+                                </a>
+
+                            </li>
+                            <li class="nav-item">
+
+                                <a class="nav-link"
+                                   asp-page="/Admin/SecurityAlerts">
+
+                                    Security Alerts
+
+                                </a>
+
+                            </li>
+                        }
+
+                    </ul>
+
+                    <!-- Account navigation -->
+                    <ul class="navbar-nav align-items-lg-center">
+
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+
+                                <a class="nav-link"
+                                   asp-page="/Account/MyProfile">
+                                    My Profile
+                                </a>
+
+                            </li>
+
+                            <li class="nav-item mx-lg-3 my-2">
+
+                                <span class="navbar-text">
+
+                                    @User.Identity.Name
+
+                                    <span class="badge bg-secondary ms-1">
+
+                                        @(User.IsInRole("Admin")
+                                                                            ? "Admin"
+                                                                            : "User")
+
+                                </span>
+
+                                </span>
+
+                            </li>
+
+                            <li class="nav-item">
+
+                                <form method="post"
+                                      asp-page="/Account/Logout">
+
+                                    <button type="submit"
+                                            class="btn btn-outline-light btn-sm">
+
+                                        Logout
+
+                                    </button>
+
+                                </form>
+
+                            </li>
+                                                }
+                        else
+                        {
+                            <li class="nav-item">
+
+                                <a asp-page="/Account/Login"
+                                   class="btn btn-primary btn-sm">
+
+                                    Login
+
+                                </a>
+
+                            </li>
+                        }
+
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </nav>
+
+    </header>
+
+    <!-- Page content -->
+    <main role="main" class="flex-grow-1">
+
+        @RenderBody()
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="security-footer">
+
+        <div class="container d-flex
+                    justify-content-between
+                    flex-wrap gap-2">
+
+            <span>
+                &copy; @DateTime.Now.Year SecurityMonitor
+            </span>
+
+            <span>
+                Security Logging & Detection
+            </span>
+
+        </div>
+
+    </footer>
+
+    <!-- Scripts -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js">
+    </script>
+
+    <script src="~/js/site.js"
+            asp-append-version="true">
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+
+</html>

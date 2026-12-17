@@ -1,0 +1,636 @@
+﻿@page
+@using SecurityMonitor.Models
+@model SecurityMonitor.Pages.Admin.DetectionsModel
+
+@{
+    ViewData["Title"] = "Security Detections";
+
+    bool hasSuccessfulScan =
+        Model.Snapshot.LastSuccessfulScanAt.HasValue;
+
+    bool hasCurrentResults =
+        !Model.DataLoadFailed &&
+        Model.Snapshot.ScanSucceeded == true &&
+        !Model.IsSnapshotStale;
+}
+
+<div class="container py-5">
+
+    <!-- Page header -->
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-3 mb-4">
+
+        <div>
+            <h1 class="fw-bold mb-2">
+                Security Detections
+            </h1>
+
+            <p class="text-muted mb-0">
+                Monitor detection rules and suspicious activity.
+            </p>
+        </div>
+
+        <div class="d-flex gap-2 align-items-center">
+
+            <span class="text-muted small"
+                  id="refreshStatus">
+                Auto-refresh: 10s
+            </span>
+
+            <a asp-page="/Admin/Detections"
+               class="btn btn-outline-primary">
+                Refresh
+            </a>
+
+        </div>
+    </div>
+
+    <!-- Monitoring status -->
+    @if (Model.DataLoadFailed)
+    {
+        <div class="alert alert-danger">
+            Unable to load detection data.
+        </div>
+    }
+    else if (Model.Snapshot.ScanSucceeded == null)
+    {
+        <div class="alert alert-info">
+            Waiting for the first detection scan.
+        </div>
+    }
+    else if (Model.Snapshot.ScanSucceeded == false)
+    {
+        <div class="alert alert-danger">
+
+            <strong>Monitoring error</strong>
+
+            <p class="mb-0 mt-1">
+                @Model.Snapshot.ErrorMessage
+                Results may be outdated.
+            </p>
+
+        </div>
+    }
+    else if (Model.IsSnapshotStale)
+    {
+        <div class="alert alert-warning">
+
+            <strong>Outdated detection results</strong>
+
+            <p class="mb-0 mt-1">
+                No recent successful detection scan
+                has been recorded.
+            </p>
+
+        </div>
+    }
+    else if (Model.ActiveRuleCount == 0)
+    {
+        <div class="alert alert-warning">
+            Monitoring is running, but no detection
+            rules are enabled.
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-success">
+
+            <strong>Monitoring operational</strong>
+
+            <span class="ms-2">
+                Automatic scans are configured to run every
+                @Model.ScanIntervalSeconds seconds.
+            </span>
+
+        </div>
+    }
+
+    <!-- Statistics -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6 col-xl-3">
+
+            <div class="detection-stat-card">
+
+                <p class="text-muted mb-2">
+                    Active rules
+                </p>
+
+                <h2 class="fw-bold text-primary mb-1">
+                    @(Model.DataLoadFailed
+                                        ? "—"
+                                        : Model.ActiveRuleCount.ToString())
+                </h2>
+
+                <small class="text-muted">
+                    Configured detection rules
+                </small>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+
+            <div class="detection-stat-card">
+
+                <p class="text-muted mb-2">
+                    Current detections
+                </p>
+
+                <h2 class="fw-bold text-warning mb-1">
+                    @(hasCurrentResults
+                                        ? Model.DetectionCount.ToString()
+                                        : "—")
+                </h2>
+
+                <small class="text-muted">
+                    Latest successful scan
+                </small>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+
+            <div class="detection-stat-card">
+
+                <p class="text-muted mb-2">
+                    Last scan (UTC)
+                </p>
+
+                <h2 class="fw-bold mb-1">
+                    @(Model.Snapshot.LastScanAt?
+                                        .ToString("HH:mm:ss") ?? "—")
+                </h2>
+
+                <small class="text-muted">
+                    @(Model.Snapshot.LastScanAt?
+                                        .ToString("yyyy-MM-dd") ?? "Not available")
+                </small>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+
+            <div class="detection-stat-card">
+
+                <p class="text-muted mb-2">
+                    Scan duration
+                </p>
+
+                <h2 class="fw-bold mb-1">
+                    @(Model.Snapshot.LastScanAt.HasValue
+                                        ? $"{Model.Snapshot.ScanDurationMilliseconds} ms"
+                                        : "—")
+                </h2>
+
+                <small class="text-muted">
+                    Latest scan attempt
+                </small>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Scan information -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-body p-4">
+
+            <h5 class="fw-bold mb-3">
+                Scan Information
+            </h5>
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Scan interval
+                    </small>
+
+                    <p class="fw-semibold mb-0">
+                        @Model.ScanIntervalSeconds seconds
+                    </p>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Rules evaluated in last successful scan
+                    </small>
+
+                    <p class="fw-semibold mb-0">
+                        @(hasSuccessfulScan
+                                                ? Model.Snapshot.EvaluatedRuleCount.ToString()
+                                                : "—")
+                    </p>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <small class="text-muted">
+                        Last successful scan (UTC)
+                    </small>
+
+                    <p class="fw-semibold mb-0">
+                        @(Model.Snapshot.LastSuccessfulScanAt?
+                                                .ToString("yyyy-MM-dd HH:mm:ss") ?? "—")
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Detection rules -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-body p-4">
+
+            <h4 class="fw-bold mb-1">
+                Detection Rules
+            </h4>
+
+            <p class="text-muted mb-4">
+                Configured rules used to identify
+                suspicious activity.
+            </p>
+
+            @if (Model.DataLoadFailed)
+            {
+                <p class="text-muted">
+                    Detection rules are unavailable.
+                </p>
+            }
+            else
+            {
+                <div class="table-responsive">
+
+                    <table class="table align-middle
+                                      detection-table mb-0">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Rule</th>
+                                <th>Event Type</th>
+                                <th>Threshold</th>
+                                <th>Time Window</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var rule in Model.Rules)
+                            {
+                                <tr>
+
+                                    <td>
+                                        <div class="fw-semibold">
+                                            @rule.Name
+                                        </div>
+
+                                        <small class="text-muted">
+                                            @rule.Description
+                                        </small>
+                                    </td>
+
+                                    <td>
+                                        @rule.EventType
+                                    </td>
+
+                                    <td>
+                                        @Model.GetThresholdDescription(rule)
+                                    </td>
+
+                                    <td>
+                                        @rule.TimeWindowMinutes min.
+                                    </td>
+
+                                    <td>
+                                        <span class="badge
+                                                    @Model.GetSeverityClass(rule.Severity)">
+                                            @rule.Severity
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @if (rule.IsEnabled)
+                                        {
+                                            <span class="badge bg-success">
+                                                Enabled
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                Disabled
+                                            </span>
+                                        }
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+
+        </div>
+
+    </div>
+
+    <!-- Detection results -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-body p-4">
+
+            <div class="d-flex justify-content-between
+                        align-items-center mb-3">
+
+                <div>
+
+                    <h4 class="fw-bold mb-1">
+                        Detection Results
+                    </h4>
+
+                    <p class="text-muted mb-0">
+                        Results from the latest successful scan.
+                    </p>
+
+                </div>
+
+                @if (hasSuccessfulScan && !Model.DataLoadFailed)
+                {
+                    <span class="badge bg-secondary">
+                        @Model.DetectionCount results
+                    </span>
+                }
+
+            </div>
+
+            @if (Model.DataLoadFailed)
+            {
+                <div class="alert alert-danger mb-0">
+                    Detection results could not be loaded.
+                </div>
+            }
+            else if (!hasSuccessfulScan)
+            {
+                <div class="alert alert-info mb-0">
+                    No successful detection scan
+                    has been completed yet.
+                </div>
+            }
+            else
+            {
+                @if (!hasCurrentResults)
+                {
+                    <div class="alert alert-warning">
+                        These results are from a previous
+                        successful scan and may be outdated.
+                    </div>
+                }
+
+                @if (Model.Snapshot.Results.Count == 0)
+                {
+                    @if (Model.ActiveRuleCount == 0)
+                    {
+                        <div class="alert alert-warning mb-0">
+                            No active detection rules.
+                        </div>
+                    }
+                    else if (hasCurrentResults)
+                    {
+                        <div class="detection-empty-state">
+
+                            <h5 class="fw-bold text-success">
+                                No suspicious activity detected
+                            </h5>
+
+                            <p class="text-muted mb-0">
+                                No configured detection rules
+                                matched the latest analyzed events.
+                            </p>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">
+                            No detections were found during
+                            the previous successful scan.
+                        </p>
+                    }
+                }
+                else
+                {
+                    <div class="row g-3">
+
+                        @foreach (var result in Model.Snapshot.Results)
+                        {
+                            <div class="col-12">
+
+                                <div class="detection-result-card">
+
+                                    <div class="d-flex flex-wrap
+                                                            justify-content-between
+                                                            align-items-center
+                                                            gap-2 mb-3">
+
+                                        <h5 class="fw-bold mb-0">
+                                            @result.RuleName
+                                        </h5>
+
+                                        <span class="badge
+                                                        @Model.GetSeverityClass(result.Severity)">
+                                            @result.Severity
+                                        </span>
+
+                                    </div>
+
+                                    <p class="fw-semibold
+                                                          text-primary mb-2">
+                                        @Model.GetDetectionTarget(result)
+                                    </p>
+
+                                    <p class="text-muted mb-4">
+                                        @result.Message
+                                    </p>
+
+                                    <div class="row g-3">
+
+                                        <div class="col-6 col-md-3">
+
+                                            <small class="text-muted">
+                                                Event count
+                                            </small>
+
+                                            <h4 class="fw-bold mb-0">
+                                                @result.EventCount
+                                            </h4>
+
+                                        </div>
+
+                                        @if (result.DistinctUsernameCount.HasValue)
+                                        {
+                                            <div class="col-6 col-md-3">
+
+                                                <small class="text-muted">
+                                                    Distinct usernames
+                                                </small>
+
+                                                <h4 class="fw-bold mb-0">
+                                                    @result.DistinctUsernameCount
+                                                </h4>
+
+                                            </div>
+                                        }
+
+                                        <div class="col-6 col-md-3">
+
+                                            <small class="text-muted">
+                                                Threshold
+                                            </small>
+
+                                            <h4 class="fw-bold mb-0">
+                                                @result.Threshold
+                                            </h4>
+
+                                        </div>
+
+                                        <div class="col-6 col-md-3">
+
+                                            <small class="text-muted">
+                                                Time window
+                                            </small>
+
+                                            <h4 class="fw-bold mb-0">
+                                                @result.TimeWindowMinutes min.
+                                            </h4>
+
+                                        </div>
+
+                                    </div>
+
+                                    <hr />
+
+                                    <div class="row g-3 small">
+
+                                        <div class="col-md-4">
+
+                                            <span class="text-muted">
+                                                First event (UTC)
+                                            </span>
+
+                                            <div>
+                                                @result.FirstEventAt.ToString(
+                                                "yyyy-MM-dd HH:mm:ss")
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-4">
+
+                                <span class="text-muted">
+                                    Last event (UTC)
+                                </span>
+
+                                <div>
+                                    @result.LastEventAt.ToString(
+                                                                        "yyyy-MM-dd HH:mm:ss")
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-4">
+
+                                <span class="text-muted">
+                                    Detected at (UTC)
+                                </span>
+
+                                <div>
+                                    @result.DetectedAt.ToString(
+                                                                        "yyyy-MM-dd HH:mm:ss")
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+                                }
+
+                    </div>
+                }
+            }
+
+        </div>
+
+    </div>
+
+    <div class="mt-4">
+
+        <a asp-page="/Admin/SecurityLogs"
+           class="btn btn-outline-primary">
+            View Security Logs
+        </a>
+
+        <a asp-page="/Admin/Dashboard"
+           class="btn btn-outline-secondary ms-2">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+</div>
+
+@section Scripts
+{
+    <script>
+
+        const refreshInterval = 10;
+
+        let secondsRemaining = refreshInterval;
+
+        const refreshStatus =
+            document.getElementById("refreshStatus");
+
+        setInterval(function () {
+
+            secondsRemaining--;
+
+            if (secondsRemaining <= 0) {
+
+                window.location.reload();
+
+            } else {
+
+                refreshStatus.textContent =
+                    `Auto-refresh: ${secondsRemaining}s`;
+            }
+
+        }, 1000);
+
+    </script>
+}

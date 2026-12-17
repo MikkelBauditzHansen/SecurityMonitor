@@ -1,0 +1,255 @@
+﻿@page
+@model IndexModel
+
+@{
+    ViewData["Title"] = "Home";
+}
+
+<!-- Hero section -->
+<section class="security-hero">
+
+    <div class="container py-5">
+
+        <div class="row align-items-center py-4">
+
+            <div class="col-lg-8">
+
+                <p class="hero-label mb-3">
+                    SECURITY MONITORING PLATFORM
+                </p>
+
+                <h1 class="display-4 fw-bold mb-3">
+                    Security starts with visibility.
+                </h1>
+
+                <p class="lead hero-description mb-4">
+
+                    Monitor security events, identify suspicious
+                    activity and respond to potential threats.
+
+                </p>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-page="/Admin/Dashboard"
+                           class="btn btn-primary btn-lg">
+
+                            Open Dashboard
+
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-page="/Account/MyProfile"
+                           class="btn btn-primary btn-lg">
+
+                            My Profile
+
+                        </a>
+                    }
+                }
+                else
+                {
+                    <a asp-page="/Account/Login"
+                       class="btn btn-primary btn-lg">
+
+                        Sign in
+
+                    </a>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<div class="container py-5">
+
+    <!-- Authentication status -->
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="card border-0 shadow-sm mb-5">
+
+            <div class="card-body p-4">
+
+                <h4 class="fw-bold">
+
+                    Welcome, @User.Identity.Name
+
+                </h4>
+
+                <p class="text-muted mb-0">
+
+                    You are signed in as
+
+                    <strong>
+
+                        @(User.IsInRole("Admin")
+                                            ? "Administrator"
+                                            : "User")
+
+                </strong>.
+
+                </p>
+
+            </div>
+
+        </div>
+        }
+
+    <!-- Features -->
+    <div class="mb-4">
+
+        <h2 class="fw-bold">
+            Security capabilities
+        </h2>
+
+        <p class="text-muted">
+
+            The core objectives of SecurityMonitor.
+
+        </p>
+
+    </div>
+
+    <div class="row g-4">
+
+        <!-- Security Logging -->
+        <div class="col-md-4">
+
+            <div class="card feature-card border-0
+                        shadow-sm h-100">
+
+                <div class="card-body p-4">
+
+                    <div class="feature-number">
+                        01
+                    </div>
+
+                    <h4 class="fw-bold mt-3">
+
+                        Security Logging
+
+                    </h4>
+
+                    <p class="text-muted">
+
+                        Record security-relevant events,
+                        including authentication attempts,
+                        access violations and user activity.
+
+                    </p>
+
+                    <span class="badge bg-secondary">
+                        Planned feature
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Threat Detection -->
+        <div class="col-md-4">
+
+            <div class="card feature-card border-0
+                        shadow-sm h-100">
+
+                <div class="card-body p-4">
+
+                    <div class="feature-number">
+                        02
+                    </div>
+
+                    <h4 class="fw-bold mt-3">
+
+                        Threat Detection
+
+                    </h4>
+
+                    <p class="text-muted">
+
+                        Analyse security logs to identify
+                        suspicious patterns and potential
+                        security threats.
+
+                    </p>
+
+                    <span class="badge bg-secondary">
+                        Planned feature
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Security Alerting -->
+        <div class="col-md-4">
+
+            <div class="card feature-card border-0
+                        shadow-sm h-100">
+
+                <div class="card-body p-4">
+
+                    <div class="feature-number">
+                        03
+                    </div>
+
+                    <h4 class="fw-bold mt-3">
+
+                        Security Alerting
+
+                    </h4>
+
+                    <p class="text-muted">
+
+                        Generate security alerts when
+                        suspicious activity is detected,
+                        enabling further investigation.
+
+                    </p>
+
+                    <span class="badge bg-secondary">
+                        Planned feature
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Project information -->
+    <div class="card border-0 shadow-sm mt-5">
+
+        <div class="card-body p-4">
+
+            <h4 class="fw-bold">
+                About SecurityMonitor
+            </h4>
+
+            <p class="text-muted mb-0">
+
+                SecurityMonitor is a demonstration application
+                exploring security logging, detection and
+                alerting in web applications, with a focus on
+                OWASP A09:2025 – Security Logging and
+                Alerting Failures.
+
+            </p>
+
+        </div>
+
+    </div>
+
+</div>

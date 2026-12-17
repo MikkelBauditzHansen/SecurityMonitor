@@ -1,0 +1,521 @@
+﻿@page "{id:int}"
+@using SecurityMonitor.Models
+@model SecurityMonitor.Pages.Admin.AlertDetailsModel
+
+@{
+    ViewData["Title"] = "Alert Details";
+}
+
+<div class="container-fluid py-4">
+
+    <!-- Navigation -->
+    <div class="mb-4">
+        <a asp-page="/Admin/SecurityAlerts"
+           class="btn btn-outline-secondary">
+            &larr; Back to Security Alerts
+        </a>
+    </div>
+
+    @if (Model.DataLoadFailed)
+    {
+        <div class="alert alert-danger">
+            The security alert could not be loaded or updated.
+            Please try again later.
+        </div>
+    }
+    else
+    {
+        <!-- Page header -->
+        <div class="d-flex flex-wrap justify-content-between
+                        align-items-center gap-3 mb-4">
+
+            <div>
+                <p class="text-secondary mb-1">
+                    Security Alert #@Model.Alert.SecurityAlertID
+                </p>
+
+                <h1 class="fw-bold mb-2">
+                    @Model.Alert.RuleName
+                </h1>
+
+                <p class="text-secondary mb-0">
+                    @Model.Alert.Message
+                </p>
+            </div>
+
+            <div class="d-flex gap-2">
+
+                <span class="badge fs-6 @Model.GetSeverityClass(Model.Alert.Severity)">
+                    @Model.Alert.Severity
+                </span>
+
+                <span class="badge fs-6 @Model.GetStatusClass(Model.Alert.Status)">
+                    @Model.Alert.Status
+                </span>
+
+            </div>
+
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+        {
+            <div class="alert alert-success">
+                @Model.SuccessMessage
+            </div>
+        }
+
+        <!-- Detection statistics -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card bg-dark text-light
+                                border-secondary h-100">
+                    <div class="card-body">
+
+                        <p class="text-secondary mb-2">
+                            Detected Events
+                        </p>
+
+                        <h2 class="fw-bold text-warning mb-0">
+                            @Model.Alert.EventCount
+                        </h2>
+
+                        <small class="text-secondary">
+                            Latest detection window
+                        </small>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card bg-dark text-light
+                                border-secondary h-100">
+                    <div class="card-body">
+
+                        <p class="text-secondary mb-2">
+                            Detection Threshold
+                        </p>
+
+                        <h2 class="fw-bold mb-0">
+                            @Model.Alert.Threshold
+                        </h2>
+
+                        <small class="text-secondary">
+                            Required matching activity
+                        </small>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card bg-dark text-light
+                                border-secondary h-100">
+                    <div class="card-body">
+
+                        <p class="text-secondary mb-2">
+                            Time Window
+                        </p>
+
+                        <h2 class="fw-bold mb-0">
+                            @Model.Alert.TimeWindowMinutes min
+                        </h2>
+
+                        <small class="text-secondary">
+                            Detection analysis period
+                        </small>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card bg-dark text-light
+                                border-secondary h-100">
+                    <div class="card-body">
+
+                        <p class="text-secondary mb-2">
+                            Detection Count
+                        </p>
+
+                        <h2 class="fw-bold mb-0">
+                            @Model.Alert.DetectionCount
+                        </h2>
+
+                        <small class="text-secondary">
+                            Initial detection and accepted updates
+                        </small>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="row g-4">
+
+            <!-- Left column -->
+            <div class="col-lg-7">
+
+                <!-- Detection information -->
+                <div class="card bg-dark text-light
+                                border-secondary mb-4">
+
+                    <div class="card-header py-3">
+                        <h5 class="mb-0">
+                            Detection Information
+                        </h5>
+                    </div>
+
+                    <div class="card-body">
+
+                        <dl class="row mb-0">
+
+                            <dt class="col-sm-5 text-secondary">
+                                Alert ID
+                            </dt>
+                            <dd class="col-sm-7">
+                                #@Model.Alert.SecurityAlertID
+                            </dd>
+
+                            <dt class="col-sm-5 text-secondary">
+                                Rule Type
+                            </dt>
+                            <dd class="col-sm-7">
+                                @Model.Alert.RuleType
+                            </dd>
+
+                            <dt class="col-sm-5 text-secondary">
+                                Rule Name
+                            </dt>
+                            <dd class="col-sm-7">
+                                @Model.Alert.RuleName
+                            </dd>
+
+                            <dt class="col-sm-5 text-secondary">
+                                Username
+                            </dt>
+                            <dd class="col-sm-7">
+                                @(Model.Alert.Username ?? "N/A")
+                            </dd>
+
+                            <dt class="col-sm-5 text-secondary">
+                                Account ID
+                            </dt>
+                            <dd class="col-sm-7">
+                                @(Model.Alert.AccountID?.ToString() ?? "N/A")
+                            </dd>
+
+                            <dt class="col-sm-5 text-secondary">
+                                IP Address
+                            </dt>
+                            <dd class="col-sm-7">
+                                @(Model.Alert.IPAddress ?? "N/A")
+                            </dd>
+
+                            <dt class="col-sm-5 text-secondary">
+                                Distinct Usernames
+                            </dt>
+                            <dd class="col-sm-7">
+                                @(Model.Alert.DistinctUsernameCount?.ToString() ?? "N/A")
+                            </dd>
+
+                            <dt class="col-sm-5 text-secondary">
+                                Deduplication Key
+                            </dt>
+                            <dd class="col-sm-7 text-break">
+                                <code class="text-info">
+                                    @Model.Alert.DeduplicationKey
+                                </code>
+                            </dd>
+
+                        </dl>
+
+                    </div>
+                </div>
+
+                <!-- Timeline -->
+                <div class="card bg-dark text-light
+                                border-secondary mb-4">
+
+                    <div class="card-header py-3">
+                        <h5 class="mb-0">Event Timeline</h5>
+                    </div>
+
+                    <div class="card-body">
+
+                        <div class="border-start border-secondary
+                                        border-2 ps-4">
+
+                            <div class="mb-4">
+
+                                <h6 class="fw-bold mb-1">
+                                    First Security Event
+                                </h6>
+
+                                <p class="text-secondary mb-0">
+                                    @Model.FormatTimestamp(Model.Alert.FirstEventAt)
+                                </p>
+
+                            </div>
+
+                            <div class="mb-4">
+
+                                <h6 class="fw-bold mb-1">
+                                    Latest Security Event
+                                </h6>
+
+                                <p class="text-secondary mb-0">
+                                    @Model.FormatTimestamp(Model.Alert.LastEventAt)
+                                </p>
+
+                            </div>
+
+                            <div class="mb-4">
+
+                                <h6 class="fw-bold mb-1">
+                                    Alert Created
+                                </h6>
+
+                                <p class="text-secondary mb-0">
+                                    @Model.FormatTimestamp(Model.Alert.CreatedAt)
+                                </p>
+
+                            </div>
+
+                            <div>
+
+                                <h6 class="fw-bold mb-1">
+                                    Latest Accepted Detection
+                                </h6>
+
+                                <p class="text-secondary mb-0">
+                                    @Model.FormatTimestamp(Model.Alert.LastDetectedAt)
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Related logs -->
+                <div class="card bg-dark text-light
+                                border-secondary">
+
+                    <div class="card-body">
+
+                        <h5>Security Logs</h5>
+
+                        <p class="text-secondary">
+                            Examine the recorded security events
+                            to determine whether the detected
+                            activity is suspicious or legitimate.
+                        </p>
+
+                        <a asp-page="/Admin/SecurityLogs"
+                           class="btn btn-outline-primary">
+                            View Security Logs
+                        </a>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right column -->
+            <div class="col-lg-5">
+
+                <!-- Investigation -->
+                <div class="card bg-dark text-light
+                                border-secondary mb-4">
+
+                    <div class="card-header py-3">
+                        <h5 class="mb-0">Investigation</h5>
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="text-secondary mb-2">
+                            Current Status
+                        </p>
+
+                        <span class="badge fs-6 mb-3 @Model.GetStatusClass(Model.Alert.Status)">
+                            @Model.Alert.Status
+                        </span>
+
+                        @if (Model.IsClosed)
+                        {
+                            <div class="alert alert-secondary">
+                                This alert has been closed.
+                                No further status changes are allowed.
+                            </div>
+                        }
+                        else
+                        {
+                            <form method="post">
+
+                                <input type="hidden" asp-for="Id" />
+
+                                <input type="hidden"
+                                       asp-for="ExpectedStatus" />
+
+                                <div asp-validation-summary="All"
+                                     class="text-danger mb-3">
+                                </div>
+
+                                <div class="mb-3">
+
+                                    <label asp-for="ResolutionNote"
+                                           class="form-label">
+                                        Investigation Note
+                                    </label>
+
+                                    <textarea asp-for="ResolutionNote"
+                                              rows="5"
+                                              maxlength="1000"
+                                              class="form-control bg-dark
+                                                             text-light border-secondary"
+                                              placeholder="Describe your findings...">
+                                            </textarea>
+
+                                    <span asp-validation-for="ResolutionNote"
+                                          class="text-danger">
+                                    </span>
+
+                                    <small class="text-secondary">
+                                        Maximum 1000 characters.
+                                        Required when closing an alert.
+                                    </small>
+
+                                </div>
+
+                                @if (Model.Alert.Status == AlertStatus.Open)
+                                {
+                                    <button type="submit"
+                                            asp-page-handler="StartInvestigation"
+                                            class="btn btn-primary w-100">
+
+                                        Start Investigation
+
+                                    </button>
+                                }
+                                else if (Model.Alert.Status == AlertStatus.Investigating)
+                                {
+                                    <div class="d-grid gap-2">
+
+                                        <button type="submit"
+                                                asp-page-handler="Resolve"
+                                                class="btn btn-success">
+
+                                            Mark as Resolved
+
+                                        </button>
+
+                                        <button type="submit"
+                                                asp-page-handler="FalsePositive"
+                                                class="btn btn-outline-warning">
+
+                                            Mark as False Positive
+
+                                        </button>
+
+                                    </div>
+                                }
+
+                            </form>
+                        }
+
+                    </div>
+                </div>
+
+                <!-- Review information -->
+                <div class="card bg-dark text-light
+                                border-secondary mb-4">
+
+                    <div class="card-header py-3">
+                        <h5 class="mb-0">
+                            Review Information
+                        </h5>
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="text-secondary mb-1">
+                            Reviewed By Account
+                        </p>
+
+                        <p class="fw-semibold">
+                            @(Model.Alert.ReviewedByAccountID?.ToString() ?? "Not reviewed")
+                        </p>
+
+                        <p class="text-secondary mb-1">
+                            Last Reviewed At
+                        </p>
+
+                        <p class="fw-semibold">
+                            @Model.FormatTimestamp(Model.Alert.ReviewedAt)
+                        </p>
+
+                        <p class="text-secondary mb-1">
+                            Saved Investigation Note
+                        </p>
+
+                        @if (string.IsNullOrWhiteSpace(Model.Alert.ResolutionNote))
+                        {
+                            <p class="text-secondary mb-0">
+                                No investigation note recorded.
+                            </p>
+                        }
+                        else
+                        {
+                            <div class="border border-secondary
+                                                rounded p-3 text-break"
+                                 style="white-space: pre-wrap;">
+                                @Model.Alert.ResolutionNote
+                            </div>
+                        }
+
+                    </div>
+                </div>
+
+                <!-- Classification information -->
+                <div class="card bg-dark text-light
+                                border-secondary">
+
+                    <div class="card-body">
+
+                        <h5 class="mb-3">
+                            Classification Guide
+                        </h5>
+
+                        <h6 class="text-success">
+                            Resolved
+                        </h6>
+
+                        <p class="text-secondary">
+                            The investigation is complete
+                            and the alert has been handled.
+                        </p>
+
+                        <h6 class="text-warning">
+                            False Positive
+                        </h6>
+
+                        <p class="text-secondary mb-0">
+                            Legitimate activity was incorrectly
+                            identified as suspicious by a
+                            detection rule.
+                        </p>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    }
+
+</div>

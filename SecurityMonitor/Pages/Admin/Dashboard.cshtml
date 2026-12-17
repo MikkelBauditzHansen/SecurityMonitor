@@ -1,0 +1,795 @@
+﻿@page
+@using SecurityMonitor.Models
+@model SecurityMonitor.Pages.Admin.DashboardModel
+
+@{
+    ViewData["Title"] = "Security Dashboard";
+}
+
+<div class="container-fluid py-4">
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-3 mb-4">
+
+        <div>
+            <h1 class="fw-bold mb-1">Security Dashboard</h1>
+
+            <p class="text-secondary mb-0">
+                Monitor security events, detections and alerts.
+            </p>
+        </div>
+
+        <div>
+            <a asp-page="/Admin/Dashboard"
+               class="btn btn-outline-primary">
+                Refresh Dashboard
+            </a>
+
+            <div class="small text-secondary mt-2">
+                @Model.FormatTimestamp(Model.LastRefreshedAt)
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Main statistics -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card bg-dark text-light
+                        border-secondary h-100">
+                <div class="card-body">
+
+                    <p class="text-secondary mb-2">
+                        Total Security Events
+                    </p>
+
+                    <h2 class="fw-bold mb-0">
+                        @(Model.DataLoadFailed
+                                                ? "N/A"
+                                                : Model.Statistics.TotalEvents.ToString())
+                    </h2>
+
+                    <small class="text-secondary">
+                        All recorded security events
+                    </small>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card bg-dark text-light
+                        border-secondary h-100">
+                <div class="card-body">
+
+                    <p class="text-secondary mb-2">
+                        Failed Logins
+                    </p>
+
+                    <h2 class="fw-bold text-warning mb-0">
+                        @(Model.DataLoadFailed
+                                                ? "N/A"
+                                                : Model.Statistics.FailedLogins.ToString())
+                    </h2>
+
+                    <small class="text-secondary">
+                        Recorded failed authentication attempts
+                    </small>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card bg-dark text-light
+                        border-secondary h-100">
+                <div class="card-body">
+
+                    <p class="text-secondary mb-2">
+                        Access Denied
+                    </p>
+
+                    <h2 class="fw-bold text-danger mb-0">
+                        @(Model.DataLoadFailed
+                                                ? "N/A"
+                                                : Model.Statistics.AccessDenied.ToString())
+                    </h2>
+
+                    <small class="text-secondary">
+                        Rejected authorization attempts
+                    </small>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card bg-dark text-light
+                        border-secondary h-100">
+                <div class="card-body">
+
+                    <p class="text-secondary mb-2">
+                        Active Alerts
+                    </p>
+
+                    <h2 class="fw-bold text-warning mb-0">
+                        @(Model.AlertDataLoadFailed
+                                                ? "N/A"
+                                                : Model.AlertStatistics.ActiveAlerts.ToString())
+                    </h2>
+
+                    <small class="text-secondary">
+                        Open or investigating
+                    </small>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Detection engine -->
+    <div class="card bg-dark text-light
+                border-secondary mb-4">
+
+        <div class="card-header d-flex flex-wrap
+                    justify-content-between
+                    align-items-center py-3">
+
+            <h5 class="mb-0">Detection Engine</h5>
+
+            <span class="badge @Model.GetDetectionStatusClass()">
+                @Model.GetDetectionStatus()
+            </span>
+
+        </div>
+
+        <div class="card-body">
+
+            @if (Model.DetectionDataLoadFailed)
+            {
+                <div class="alert alert-danger mb-0">
+                    Detection status could not be loaded.
+                </div>
+            }
+            else
+            {
+                @if (Model.DetectionSnapshot.ScanSucceeded == false)
+                {
+                    <div class="alert alert-danger">
+                        The latest detection scan failed.
+                        Displayed results may be outdated.
+                    </div>
+                }
+                else if (Model.IsDetectionStale)
+                {
+                    <div class="alert alert-warning">
+                        Current detection results are unavailable
+                        or outdated.
+                    </div>
+                }
+
+            <div class="row g-4">
+
+                <div class="col-md-4 col-xl-2">
+
+                    <p class="text-secondary mb-1">
+                        Scan Interval
+                    </p>
+
+                    <h4 class="fw-bold">
+                        @Model.ScanIntervalSeconds sec
+                    </h4>
+
+                </div>
+
+                <div class="col-md-4 col-xl-2">
+
+                    <p class="text-secondary mb-1">
+                        Rules Evaluated
+                    </p>
+
+                    <h4 class="fw-bold">
+                        @(Model.DetectionSnapshot.LastSuccessfulScanAt.HasValue
+                                                ? Model.DetectionSnapshot.EvaluatedRuleCount.ToString()
+                                                : "N/A")
+                                                    </h4>
+
+                </div>
+
+                <div class="col-md-4 col-xl-2">
+
+                    <p class="text-secondary mb-1">
+                        Latest Detections
+                    </p>
+
+                    <h4 class="fw-bold">
+                        @(Model.DetectionSnapshot.LastSuccessfulScanAt.HasValue
+                                                ? Model.DetectionSnapshot.Results.Count.ToString()
+                                                : "N/A")
+                                                    </h4>
+
+                </div>
+
+                <div class="col-md-4 col-xl-2">
+
+                    <p class="text-secondary mb-1">
+                        Scan Duration
+                    </p>
+
+                    <h4 class="fw-bold">
+                        @(Model.DetectionSnapshot.LastScanAt.HasValue
+                                                ? $"{Model.DetectionSnapshot.ScanDurationMilliseconds} ms"
+                                                : "N/A")
+                    </h4>
+
+                    </div>
+
+                    <div class="col-md-4 col-xl-2">
+
+                        <p class="text-secondary mb-1">
+                            Automatic Alerting
+                        </p>
+
+                    @if (Model.AlertingEnabled)
+                        {
+                            <h4 class="text-success fw-bold">
+                                Enabled
+                            </h4>
+                        }
+                        else
+                        {
+                            <h4 class="text-warning fw-bold">
+                                Disabled
+                            </h4>
+                        }
+
+                    </div>
+
+                    <div class="col-md-4 col-xl-2">
+
+                        <p class="text-secondary mb-1">
+                            Cooldown
+                        </p>
+
+                        <h4 class="fw-bold">
+                            @Model.CooldownMinutes min
+                        </h4>
+
+                    </div>
+
+                </div>
+
+                <hr class="border-secondary" />
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <small class="text-secondary">
+                            Last Scan
+                        </small>
+
+                        <div>
+                            @Model.FormatTimestamp(
+                            Model.DetectionSnapshot.LastScanAt)
+                    </div>
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <small class="text-secondary">
+                        Last Successful Scan
+                    </small>
+
+                    <div>
+                        @Model.FormatTimestamp(
+                                                Model.DetectionSnapshot.LastSuccessfulScanAt)
+                    </div>
+
+                </div>
+
+            </div>
+
+                        }
+
+        </div>
+
+        <div class="card-footer">
+
+            <a asp-page="/Admin/Detections"
+               class="btn btn-sm btn-outline-primary">
+                View Detection Rules
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="row g-4 mb-4">
+
+        <!-- Security activity -->
+        <div class="col-lg-7">
+
+            <div class="card bg-dark text-light
+                        border-secondary h-100">
+
+                <div class="card-header py-3">
+
+                    <h5 class="mb-0">
+                        Security Activity - Last 7 Days
+                    </h5>
+
+                </div>
+
+                <div class="card-body">
+
+                    @if (Model.DataLoadFailed)
+                    {
+                        <div class="alert alert-danger">
+                            Security activity could not be loaded.
+                        </div>
+                    }
+                    else if (Model.DailyActivity.Count == 0)
+                    {
+                        <p class="text-secondary">
+                            No security activity available.
+                        </p>
+                    }
+                    else
+                    {
+                        @foreach (var day in Model.DailyActivity)
+                        {
+                            <div class="mb-3">
+
+                                <div class="d-flex
+                                                    justify-content-between mb-1">
+
+                                    <span class="text-secondary">
+                                        @day.Date.ToString("dd MMM")
+                                    </span>
+
+                                    <span class="fw-semibold">
+                                        @day.EventCount events
+                                    </span>
+
+                                </div>
+
+                                <div class="progress bg-secondary"
+                                     style="height: 12px;">
+
+                                    <div class="progress-bar bg-primary"
+                                         style="width: @(Model.GetBarPercentage(day.EventCount).ToString("F2", System.Globalization.CultureInfo.InvariantCulture))%;">
+                                    </div>
+
+                                </div>
+
+                            </div>
+                        }
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Alert overview -->
+        <div class="col-lg-5">
+
+            <div class="card bg-dark text-light
+                        border-secondary h-100">
+
+                <div class="card-header py-3">
+
+                    <h5 class="mb-0">Alert Overview</h5>
+
+                </div>
+
+                <div class="card-body">
+
+                    @if (Model.AlertDataLoadFailed)
+                    {
+                        <div class="alert alert-danger">
+                            Alert statistics could not be loaded.
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-secondary mb-1">
+                            Total Recorded Alerts
+                        </p>
+
+                        <h2 class="fw-bold mb-4">
+                            @Model.AlertStatistics.TotalAlerts
+                        </h2>
+
+                        <div class="row g-3 mb-4">
+
+                            <div class="col-6">
+
+                                <small class="text-secondary">
+                                    Open
+                                </small>
+
+                                <h3 class="text-warning fw-bold">
+                                    @Model.AlertStatistics.OpenAlerts
+                                </h3>
+
+                            </div>
+
+                            <div class="col-6">
+
+                                <small class="text-secondary">
+                                    Investigating
+                                </small>
+
+                                <h3 class="text-primary fw-bold">
+                                    @Model.AlertStatistics.InvestigatingAlerts
+                                </h3>
+
+                            </div>
+
+                            <div class="col-6">
+
+                                <small class="text-secondary">
+                                    Resolved
+                                </small>
+
+                                <h3 class="text-success fw-bold">
+                                    @Model.AlertStatistics.ResolvedAlerts
+                                </h3>
+
+                            </div>
+
+                            <div class="col-6">
+
+                                <small class="text-secondary">
+                                    False Positives
+                                </small>
+
+                                <h3 class="fw-bold">
+                                    @Model.AlertStatistics.FalsePositiveAlerts
+                                </h3>
+
+                            </div>
+
+                        </div>
+
+                        <div class="progress bg-secondary mb-3"
+                             style="height: 18px;">
+
+                            <div class="progress-bar bg-warning"
+                                 title="Open"
+                                 style="width: @Model.GetAlertPercentage(Model.AlertStatistics.OpenAlerts);">
+                            </div>
+
+                            <div class="progress-bar bg-primary"
+                                 title="Investigating"
+                                 style="width: @Model.GetAlertPercentage(Model.AlertStatistics.InvestigatingAlerts);">
+                            </div>
+
+                            <div class="progress-bar bg-success"
+                                 title="Resolved"
+                                 style="width: @Model.GetAlertPercentage(Model.AlertStatistics.ResolvedAlerts);">
+                            </div>
+
+                            <div class="progress-bar bg-secondary"
+                                 title="False Positive"
+                                 style="width: @Model.GetAlertPercentage(Model.AlertStatistics.FalsePositiveAlerts);">
+                            </div>
+
+                        </div>
+
+                        <hr class="border-secondary" />
+
+                        <p class="text-secondary mb-1">
+                            False Positives Among Closed Alerts
+                        </p>
+
+                        <h2 class="fw-bold mb-1">
+
+                            @(Model.AlertStatistics.FalsePositivePercentage.HasValue
+                                                    ? Model.AlertStatistics.FalsePositivePercentage.Value.ToString("F1") + "%"
+                                                    : "N/A")
+
+                    </h2>
+
+                        <small class="text-secondary">
+
+                            @Model.AlertStatistics.FalsePositiveAlerts
+                            false positives out of
+                            @Model.AlertStatistics.ReviewedAlerts
+                            closed alerts.
+
+                        </small>
+                                        }
+
+                </div>
+
+                <div class="card-footer">
+
+                    <a asp-page="/Admin/SecurityAlerts"
+                       class="btn btn-sm btn-outline-primary">
+                        View Security Alerts
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Recent security alerts -->
+    <div class="card bg-dark text-light
+                border-secondary mb-4">
+
+        <div class="card-header d-flex
+                    justify-content-between
+                    align-items-center py-3">
+
+            <h5 class="mb-0">Recent Security Alerts</h5>
+
+            <a asp-page="/Admin/SecurityAlerts"
+               class="btn btn-sm btn-outline-primary">
+                View All
+            </a>
+
+        </div>
+
+        @if (Model.AlertDataLoadFailed)
+        {
+            <div class="card-body">
+
+                <div class="alert alert-danger mb-0">
+                    Recent alerts could not be loaded.
+                </div>
+
+            </div>
+        }
+        else if (Model.RecentAlerts.Count == 0)
+        {
+            <div class="card-body text-center py-4">
+
+                <h6>No security alerts recorded</h6>
+
+                <p class="text-secondary mb-0">
+                    Alerts will appear when suspicious activity
+                    is detected.
+                </p>
+
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="table table-dark table-hover
+                                  align-middle mb-0">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Detection Rule</th>
+                            <th>Target</th>
+                            <th>Severity</th>
+                            <th>Status</th>
+                            <th>Events</th>
+                            <th>Created (UTC)</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var alert in Model.RecentAlerts)
+                        {
+                            <tr>
+
+                                <td>#@alert.SecurityAlertID</td>
+
+                                <td>@alert.RuleName</td>
+
+                                <td>
+                                    @Model.GetAlertTarget(alert)
+                                </td>
+
+                                <td>
+                                    <span class="badge @Model.GetSeverityClass(alert.Severity)">
+                                        @alert.Severity
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="badge @Model.GetStatusClass(alert.Status)">
+                                        @alert.Status
+                                    </span>
+                                </td>
+
+                                <td>@alert.EventCount</td>
+
+                                <td>
+                                    @alert.CreatedAt.ToString(
+                                    "yyyy-MM-dd HH:mm:ss")
+                        </td>
+
+                        <td>
+
+                            <a asp-page="/Admin/AlertDetails"
+                               asp-route-id="@alert.SecurityAlertID"
+                               class="btn btn-sm btn-outline-primary">
+
+                                Details
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+                                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- Recent security logs -->
+    <div class="card bg-dark text-light
+                border-secondary mb-4">
+
+        <div class="card-header d-flex
+                    justify-content-between
+                    align-items-center py-3">
+
+            <h5 class="mb-0">Recent Security Events</h5>
+
+            <a asp-page="/Admin/SecurityLogs"
+               class="btn btn-sm btn-outline-primary">
+                View All
+            </a>
+
+        </div>
+
+        @if (Model.DataLoadFailed)
+        {
+            <div class="card-body">
+
+                <div class="alert alert-danger mb-0">
+                    Recent security events could not be loaded.
+                </div>
+
+            </div>
+        }
+        else if (Model.RecentLogs.Count == 0)
+        {
+            <div class="card-body text-center py-4">
+
+                <p class="text-secondary mb-0">
+                    No security events recorded.
+                </p>
+
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="table table-dark table-hover
+                                  align-middle mb-0">
+
+                    <thead>
+                        <tr>
+                            <th>Timestamp (UTC)</th>
+                            <th>Event Type</th>
+                            <th>Severity</th>
+                            <th>Username</th>
+                            <th>IP Address</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var log in Model.RecentLogs)
+                        {
+                            <tr>
+
+                                <td>
+                                    @log.Timestamp.ToString(
+                                    "yyyy-MM-dd HH:mm:ss")
+                        </td>
+
+                        <td>@log.EventType</td>
+
+                        <td>
+
+                            <span class="badge @Model.GetSeverityClass(log.Severity)">
+                                @log.Severity
+                            </span>
+
+                        </td>
+
+                        <td>
+                            @(log.Username ?? "N/A")
+                        </td>
+
+                        <td>
+                            @(log.IPAddress ?? "N/A")
+                        </td>
+
+                        <td>@log.Message</td>
+
+                    </tr>
+                                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- Management links -->
+    <div class="card bg-dark text-light border-secondary">
+
+        <div class="card-header py-3">
+
+            <h5 class="mb-0">Security Management</h5>
+
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+
+                    <a asp-page="/Admin/SecurityLogs"
+                       class="btn btn-outline-primary w-100">
+
+                        Security Logs
+
+                    </a>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <a asp-page="/Admin/Detections"
+                       class="btn btn-outline-primary w-100">
+
+                        Detection Rules
+
+                    </a>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <a asp-page="/Admin/SecurityAlerts"
+                       class="btn btn-outline-primary w-100">
+
+                        Security Alerts
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

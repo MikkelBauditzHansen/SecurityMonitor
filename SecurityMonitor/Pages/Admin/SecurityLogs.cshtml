@@ -1,0 +1,360 @@
+﻿@page
+@using SecurityMonitor.Models
+@model SecurityMonitor.Pages.Admin.SecurityLogsModel
+
+@{
+    ViewData["Title"] = "Security Logs";
+}
+
+<div class="container py-5">
+
+    <!-- Page header -->
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-3 mb-4">
+
+        <div>
+            <h1 class="fw-bold mb-1">
+                Security Logs
+            </h1>
+
+            <p class="text-muted mb-0">
+                Monitor and investigate security events.
+            </p>
+        </div>
+
+        <a asp-page="/Admin/Dashboard"
+           class="btn btn-outline-secondary">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-body p-4">
+
+            <h5 class="fw-bold mb-3">
+                Filter security events
+            </h5>
+
+            <form method="get">
+
+                <div class="row g-3">
+
+                    <!-- Event type -->
+                    <div class="col-md-4">
+
+                        <label asp-for="EventType"
+                               class="form-label">
+                            Event type
+                        </label>
+
+                        <select asp-for="EventType"
+                                asp-items="Html.GetEnumSelectList<SecurityEventType>()"
+                                class="form-select">
+
+                            <option value="">
+                                All event types
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <!-- Username -->
+                    <div class="col-md-4">
+
+                        <label asp-for="Username"
+                               class="form-label">
+                            Username
+                        </label>
+
+                        <input asp-for="Username"
+                               class="form-control"
+                               maxlength="50"
+                               placeholder="Search username..." />
+
+                    </div>
+
+                    <!-- Number of results -->
+                    <div class="col-md-4">
+
+                        <label asp-for="Count"
+                               class="form-label">
+                            Number of results
+                        </label>
+
+                        <select asp-for="Count"
+                                class="form-select">
+
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                            <option value="250">250</option>
+                            <option value="500">500</option>
+                            <option value="1000">1000</option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Apply filters
+                    </button>
+
+                    <a asp-page="/Admin/SecurityLogs"
+                       class="btn btn-outline-secondary">
+                        Reset
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">
+            @Model.ErrorMessage
+        </div>
+    }
+    else
+    {
+        <!-- Security events -->
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-header bg-white
+                            border-0 p-4">
+
+                <div class="d-flex justify-content-between
+                                align-items-center">
+
+                    <div>
+                        <h5 class="fw-bold mb-1">
+                            Security events
+                        </h5>
+
+                        <p class="text-muted small mb-0">
+                            Most recent matching events.
+                            All timestamps are in UTC.
+                        </p>
+                    </div>
+
+                    <span class="badge bg-secondary">
+                        @Model.Logs.Count events shown
+                    </span>
+
+                </div>
+
+            </div>
+
+            @if (Model.Logs.Count == 0)
+            {
+                <div class="text-center py-5">
+
+                    <h5 class="fw-bold">
+                        No security events found
+                    </h5>
+
+                    <p class="text-muted">
+                        Try changing your search filters.
+                    </p>
+
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-hover
+                                          align-middle mb-0 security-log-table">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Timestamp (UTC)</th>
+                                <th>Event type</th>
+                                <th>Severity</th>
+                                <th>Username</th>
+                                <th>IP address</th>
+                                <th>Request path</th>
+                                <th>Details</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var log in Model.Logs)
+                            {
+                                <tr>
+
+                                    <td class="text-nowrap">
+
+                                        <div class="fw-semibold">
+                                            @log.Timestamp.ToString("dd/MM/yyyy")
+                                        </div>
+
+                                        <small class="text-muted">
+                                            @log.Timestamp.ToString("HH:mm:ss")
+                                        </small>
+
+                                    </td>
+
+                                    <td>
+                                        <span class="fw-semibold">
+                                            @log.EventType
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="badge @Model.GetSeverityClass(log.Severity)">
+                                            @log.Severity
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @(log.Username ?? "—")
+                                    </td>
+
+                                    <td>
+                                        <code>
+                                            @(log.IPAddress ?? "—")
+                                        </code>
+                                    </td>
+
+                                    <td>
+                                        <small>
+                                            @log.RequestPath
+                                        </small>
+                                    </td>
+
+                                    <td>
+
+                                        <button type="button"
+                                                class="btn btn-sm
+                                                                   btn-outline-secondary"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#log-@log.SecurityLogID"
+                                                aria-expanded="false"
+                                                aria-controls="log-@log.SecurityLogID">
+                                            View
+                                        </button>
+
+                                    </td>
+
+                                </tr>
+
+                                <!-- Expandable event details -->
+                                <tr>
+
+                                    <td colspan="7"
+                                        class="p-0 border-0">
+
+                                        <div class="collapse"
+                                             id="log-@log.SecurityLogID">
+
+                                            <div class="security-log-details p-4">
+
+                                                <h6 class="fw-bold mb-3">
+                                                    Event details
+                                                </h6>
+
+                                                <div class="row g-3">
+
+                                                    <div class="col-md-3">
+                                                        <small class="text-muted">
+                                                            Security Log ID
+                                                        </small>
+                                                        <div>
+                                                            @log.SecurityLogID
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-md-3">
+                                                        <small class="text-muted">
+                                                            Account ID
+                                                        </small>
+                                                        <div>
+                                                            @(log.AccountID?.ToString() ?? "Unknown")
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-md-3">
+                                                        <small class="text-muted">
+                                                            HTTP method
+                                                        </small>
+                                                        <div>
+                                                            @log.HttpMethod
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-md-3">
+                                                        <small class="text-muted">
+                                                            Severity
+                                                        </small>
+                                                        <div>
+                                                            @log.Severity
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-12">
+                                                        <small class="text-muted">
+                                                            Message
+                                                        </small>
+                                                        <div>
+                                                            @log.Message
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-12">
+                                                        <small class="text-muted">
+                                                            Correlation ID
+                                                        </small>
+                                                        <div class="text-break">
+                                                            <code>
+                                                                @log.CorrelationID
+                                                            </code>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="col-12">
+                                                        <small class="text-muted">
+                                                            User agent
+                                                        </small>
+                                                        <div class="text-break">
+                                                            @(log.UserAgent ?? "Unknown")
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+
+        </div>
+    }
+
+</div>
